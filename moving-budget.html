@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>引っ越し購入品目・予算管理ツール</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Noto+Sans+JP:wght@400;500;700&display=swap" rel="stylesheet">
+    <style>
+        body {
+            font-family: 'Inter', 'Noto Sans JP', sans-serif;
+            background-color: #f8fafc;
+        }
+        /* Custom scrollbar */
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+        ::-webkit-scrollbar-thumb {
+            background: #cbd5e1;
+            border-radius: 4px;
+        }
+        ::-webkit-scrollbar-thumb:hover {
+            background: #94a3b8;
+        }
+        .glass-panel {
+            background: rgba(255, 255, 255, 0.85);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid rgba(255, 255, 255, 0.5);
+            box-shadow: 0 8px 32px rgba(0, 0, 0, 0.05);
+        }
+        .item-enter {
+            animation: slideIn 0.4s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+        }
+        @keyframes slideIn {
+            from { opacity: 0; transform: translateY(15px); }
+            to { opacity: 1; transform: translateY(0); }
+        }
+        .checkbox-custom {
+            transition: all 0.2s ease-in-out;
+            cursor: pointer;
+        }
+        .checkbox-custom:checked {
+            transform: scale(1.1);
+        }
+    </style>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        brand: {
+                            50: '#eef2ff',
+                            100: '#e0e7ff',
+                            500: '#6366f1',
+                            600: '#4f46e5',
+                            900: '#312e81',
+                        },
+                        accent: {
+                            50: '#fdf2f8',
+                            500: '#ec4899',
+                            600: '#db2777',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+</head>
+<body class="bg-gradient-to-br from-brand-50 via-white to-accent-50 min-h-screen text-slate-800 pb-20">
+
+    <!-- Sticky Header for Totals -->
+    <header class="sticky top-0 z-50 glass-panel border-b border-white/50">
+        <div class="max-w-6xl mx-auto px-4 py-4">
+            <div class="flex flex-col md:flex-row justify-between items-center gap-4">
+                <h1 class="text-2xl font-bold bg-clip-text text-transparent bg-gradient-to-r from-brand-600 to-accent-600 flex items-center">
+                    <svg class="w-7 h-7 mr-2 text-brand-600" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 12l2-2m0 0l7-7 7 7M5 10v10a1 1 0 001 1h3m10-11l2 2m-2-2v10a1 1 0 01-1 1h-3m-6 0a1 1 0 001-1v-4a1 1 0 011-1h2a1 1 0 011 1v4a1 1 0 001 1m-6 0h6"></path></svg>
+                    引っ越し予算管理
+                </h1>
+                <div class="flex gap-4 md:gap-6">
+                    <div class="bg-white/60 px-4 md:px-5 py-2 rounded-xl border border-white/80 shadow-sm">
+                        <div class="text-xs text-slate-500 font-semibold mb-1">全体の合計</div>
+                        <div class="text-xl md:text-2xl font-bold text-slate-800" id="total-all">¥0</div>
+                    </div>
+                    <div class="bg-accent-50/60 px-4 md:px-5 py-2 rounded-xl border border-accent-100 shadow-sm">
+                        <div class="text-xs text-accent-600 font-semibold mb-1">必須項目の合計</div>
+                        <div class="text-xl md:text-2xl font-bold text-accent-700" id="total-required">¥0</div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="max-w-6xl mx-auto px-4 py-8 grid grid-cols-1 lg:grid-cols-12 gap-8">
+        
+        <!-- Left Column: Form -->
+        <div class="lg:col-span-4">
+            <div class="glass-panel rounded-2xl p-6 sticky top-28">
+                <h2 class="text-lg font-bold mb-5 flex items-center text-slate-800">
+                    <svg class="w-5 h-5 mr-2 text-brand-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"></path></svg>
+                    新規アイテム追加
+                </h2>
+                <form id="add-form" class="space-y-4">
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">カテゴリ</label>
+                        <input type="text" id="category" placeholder="例: 家電、家具、日用品" required list="category-suggestions"
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 transition-all outline-none bg-white/80">
+                        <datalist id="category-suggestions">
+                            <option value="家電"></option>
+                            <option value="家具"></option>
+                            <option value="日用品"></option>
+                            <option value="手続き関連"></option>
+                            <option value="敷金・礼金など"></option>
+                        </datalist>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">品目名 <span class="text-accent-500">*</span></label>
+                        <input type="text" id="name" placeholder="例: 冷蔵庫" required
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 transition-all outline-none bg-white/80">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">値段 (円) <span class="text-accent-500">*</span></label>
+                        <input type="number" id="price" placeholder="50000" min="0" required
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 transition-all outline-none bg-white/80">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">優先度</label>
+                        <div class="grid grid-cols-2 gap-3">
+                            <label class="relative flex items-center justify-center p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                                <input type="radio" name="priority" value="required" class="sr-only" checked>
+                                <span class="text-sm font-medium text-slate-700">必須</span>
+                            </label>
+                            <label class="relative flex items-center justify-center p-3 border border-slate-200 rounded-xl cursor-pointer hover:bg-slate-50 transition-colors has-[:checked]:border-brand-500 has-[:checked]:bg-brand-50">
+                                <input type="radio" name="priority" value="optional" class="sr-only">
+                                <span class="text-sm font-medium text-slate-700">任意</span>
+                            </label>
+                        </div>
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">参考URL</label>
+                        <input type="url" id="url" placeholder="https://..."
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 transition-all outline-none bg-white/80">
+                    </div>
+                    <div>
+                        <label class="block text-sm font-medium text-slate-600 mb-1">メモ</label>
+                        <textarea id="memo" rows="2" placeholder="サイズや色など..."
+                            class="w-full px-4 py-2.5 rounded-xl border border-slate-200 focus:border-brand-500 focus:ring-2 focus:ring-brand-200 transition-all outline-none bg-white/80 resize-none"></textarea>
+                    </div>
+                    <button type="submit" 
+                        class="w-full py-3 px-4 bg-brand-600 hover:bg-brand-700 text-white font-semibold rounded-xl shadow-lg shadow-brand-500/30 transform hover:-translate-y-0.5 transition-all duration-200 mt-2">
+                        追加する
+                    </button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Right Column: List -->
+        <div class="lg:col-span-8">
+            <div class="flex justify-between items-end mb-6">
+                <h2 class="text-xl font-bold text-slate-800">購入リスト</h2>
+                <div class="text-sm text-slate-500">
+                    全 <span id="item-count" class="font-bold text-brand-600">0</span> アイテム
+                </div>
+            </div>
+            
+            <div id="list-container" class="space-y-8">
+                <!-- Items will be rendered here -->
+            </div>
+        </div>
+    </main>
+
+    <script>
+        const STORAGE_KEY = 'moving_budget_items_v1';
+        let items = JSON.parse(localStorage.getItem(STORAGE_KEY)) || [];
+
+        function save() {
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(items));
+        }
+
+        function formatCurrency(num) {
+            return new Intl.NumberFormat('ja-JP').format(num);
+        }
+
+        function render() {
+            let totalAll = 0;
+            let totalRequired = 0;
+            const categories = {};
+            
+            items.forEach(item => {
+                // Grouping by category
+                if (!categories[item.category]) {
+                    categories[item.category] = [];
+                }
+                categories[item.category].push(item);
+                
+                // Calculate Totals for checked items only
+                if (item.checked) {
+                    totalAll += item.price;
+                    if (item.priority === 'required') {
+                        totalRequired += item.price;
+                    }
+                }
+            });
+
+            // Update Header Totals
+            document.getElementById('total-all').textContent = `¥${formatCurrency(totalAll)}`;
+            document.getElementById('total-required').textContent = `¥${formatCurrency(totalRequired)}`;
+            document.getElementById('item-count').textContent = items.length;
+
+            const listContainer = document.getElementById('list-container');
+            listContainer.innerHTML = '';
+
+            // Empty state
+            if (items.length === 0) {
+                listContainer.innerHTML = `
+                    <div class="glass-panel rounded-2xl p-12 text-center text-slate-400 border-dashed border-2 border-slate-300 bg-white/40">
+                        <svg class="w-16 h-16 mx-auto mb-4 text-slate-300" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.5" d="M3 3h2l.4 2M7 13h10l4-8H5.4M7 13L5.4 5M7 13l-2.293 2.293c-.63.63-.184 1.707.707 1.707H17m0 0a2 2 0 100 4 2 2 0 000-4zm-8 2a2 2 0 11-4 0 2 2 0 014 0z"></path></svg>
+                        <p class="text-lg font-medium text-slate-500">まだ品目がありません</p>
+                        <p class="text-sm mt-2">左のフォームから新しい品目を追加してください。</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // Render categories
+            Object.keys(categories).sort().forEach(category => {
+                const catDiv = document.createElement('div');
+                catDiv.className = 'mb-8 item-enter';
+                
+                // Category Header & Subtotal
+                const categorySubtotal = categories[category].filter(i => i.checked).reduce((sum, i) => sum + i.price, 0);
+                const catHeader = document.createElement('h3');
+                catHeader.className = 'text-lg font-bold mb-4 flex items-center text-slate-700';
+                catHeader.innerHTML = `
+                    <span class="bg-brand-100 text-brand-800 px-3 py-1 rounded-lg text-sm mr-3 shadow-sm">${category}</span>
+                    <span class="text-sm font-normal text-slate-400 ml-auto border-b border-slate-200 flex-grow text-right pb-1">
+                        小計: ¥${formatCurrency(categorySubtotal)}
+                    </span>
+                `;
+                catDiv.appendChild(catHeader);
+
+                // Grid for items
+                const gridDiv = document.createElement('div');
+                gridDiv.className = 'grid grid-cols-1 sm:grid-cols-2 gap-4';
+                
+                categories[category].forEach(item => {
+                    const itemDiv = document.createElement('div');
+                    const isReq = item.priority === 'required';
+                    const opacityClass = item.checked ? 'opacity-100' : 'opacity-50 hover:opacity-80 grayscale-[20%]';
+                    const borderClass = isReq ? 'border-l-accent-500' : 'border-l-slate-300';
+                    
+                    itemDiv.className = `glass-panel rounded-xl p-5 shadow-sm hover:shadow-md transition-all duration-300 border-l-4 ${borderClass} ${opacityClass}`;
+                    
+                    itemDiv.innerHTML = `
+                        <div class="flex justify-between items-start mb-2">
+                            <label class="flex items-start gap-3 cursor-pointer group flex-grow">
+                                <input type="checkbox" class="mt-1 w-5 h-5 text-brand-600 rounded border-slate-300 focus:ring-brand-500 checkbox-custom" 
+                                    ${item.checked ? 'checked' : ''} 
+                                    onchange="toggleCheck('${item.id}')">
+                                <div>
+                                    <h4 class="font-bold text-lg text-slate-800 group-hover:text-brand-600 transition-colors ${item.checked ? '' : 'line-through text-slate-500'}">${item.name}</h4>
+                                </div>
+                            </label>
+                            <button onclick="deleteItem('${item.id}')" class="text-slate-300 hover:text-red-500 hover:bg-red-50 p-1.5 rounded-lg transition-all ml-2" title="削除">
+                                <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M19 7l-.867 12.142A2 2 0 0116.138 21H7.862a2 2 0 01-1.995-1.858L5 7m5 4v6m4-6v6m1-10V4a1 1 0 00-1-1h-4a1 1 0 00-1 1v3M4 7h16"></path></svg>
+                            </button>
+                        </div>
+                        
+                        <div class="pl-8">
+                            <div class="text-2xl font-bold text-slate-800 tracking-tight mb-3">¥${formatCurrency(item.price)}</div>
+                            
+                            <div class="flex flex-wrap gap-2 mb-3">
+                                <span class="text-xs px-2.5 py-1 rounded-md font-medium border ${isReq ? 'bg-accent-50 border-accent-100 text-accent-700' : 'bg-slate-50 border-slate-200 text-slate-600'}">
+                                    ${isReq ? '必須' : '任意'}
+                                </span>
+                                ${item.url ? `
+                                <a href="${item.url}" target="_blank" class="text-xs px-2.5 py-1 bg-brand-50 border border-brand-100 text-brand-700 rounded-md hover:bg-brand-100 hover:text-brand-800 flex items-center transition-colors">
+                                    <svg class="w-3.5 h-3.5 mr-1" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M10 6H6a2 2 0 00-2 2v10a2 2 0 002 2h10a2 2 0 002-2v-4M14 4h6m0 0v6m0-6L10 14"></path></svg>
+                                    リンク
+                                </a>` : ''}
+                            </div>
+                            
+                            ${item.memo ? `
+                            <div class="text-sm text-slate-600 bg-slate-50/80 p-2.5 rounded-lg border border-slate-100 break-words">
+                                ${item.memo.replace(/\n/g, '<br>')}
+                            </div>` : ''}
+                        </div>
+                    `;
+                    gridDiv.appendChild(itemDiv);
+                });
+
+                catDiv.appendChild(gridDiv);
+                listContainer.appendChild(catDiv);
+            });
+        }
+
+        function addItem(e) {
+            e.preventDefault();
+            
+            // Generate simple ID
+            const id = crypto.randomUUID ? crypto.randomUUID() : Date.now().toString(36) + Math.random().toString(36).substr(2);
+            
+            const categoryInput = document.getElementById('category').value.trim();
+            const category = categoryInput || 'その他';
+            
+            const name = document.getElementById('name').value.trim();
+            const url = document.getElementById('url').value.trim();
+            const price = parseInt(document.getElementById('price').value, 10) || 0;
+            const memo = document.getElementById('memo').value.trim();
+            
+            // Get selected priority
+            let priority = 'required';
+            const priorityRadios = document.getElementsByName('priority');
+            for (const radio of priorityRadios) {
+                if (radio.checked) {
+                    priority = radio.value;
+                    break;
+                }
+            }
+
+            if (!name) return;
+
+            items.push({ id, category, name, url, price, memo, priority, checked: true });
+            save();
+            render();
+            
+            // Reset form (keep category to make bulk adding easier)
+            document.getElementById('name').value = '';
+            document.getElementById('price').value = '';
+            document.getElementById('url').value = '';
+            document.getElementById('memo').value = '';
+            document.getElementById('name').focus();
+        }
+
+        function deleteItem(id) {
+            if (confirm('この品目を削除してもよろしいですか？')) {
+                items = items.filter(item => item.id !== id);
+                save();
+                render();
+            }
+        }
+
+        function toggleCheck(id) {
+            const item = items.find(item => item.id === id);
+            if (item) {
+                item.checked = !item.checked;
+                save();
+                render();
+            }
+        }
+
+        // Initialize App
+        document.addEventListener('DOMContentLoaded', () => {
+            document.getElementById('add-form').addEventListener('submit', addItem);
+            render();
+        });
+    </script>
+</body>
+</html>
