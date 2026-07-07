@@ -161,8 +161,14 @@
         <div class="lg:col-span-8">
             <div class="flex justify-between items-end mb-6">
                 <h2 class="text-xl font-bold text-slate-800">購入リスト</h2>
-                <div class="text-sm text-slate-500">
-                    全 <span id="item-count" class="font-bold text-brand-600">0</span> アイテム
+                <div class="flex items-center gap-4">
+                    <button onclick="exportCSV()" class="text-sm px-3 py-1.5 bg-white border border-slate-300 text-slate-700 rounded-lg hover:bg-slate-50 transition-colors flex items-center shadow-sm">
+                        <svg class="w-4 h-4 mr-1.5 text-slate-500" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path></svg>
+                        CSV出力
+                    </button>
+                    <div class="text-sm text-slate-500">
+                        全 <span id="item-count" class="font-bold text-brand-600">0</span> アイテム
+                    </div>
                 </div>
             </div>
             
@@ -350,6 +356,49 @@
                 save();
                 render();
             }
+        }
+
+        function exportCSV() {
+            if (items.length === 0) {
+                alert('出力するデータがありません。');
+                return;
+            }
+
+            // UTF-8 with BOM for Excel/Google Sheets compatibility
+            const bom = new Uint8Array([0xEF, 0xBB, 0xBF]);
+            let csvContent = "カテゴリ,品目名,値段,優先度,対象,参考URL,メモ\r\n";
+            
+            items.forEach(item => {
+                const priorityStr = item.priority === 'required' ? '必須' : '任意';
+                const targetStr = item.checked ? '対象' : '対象外';
+                
+                const escapeCsv = (str) => {
+                    if (str === null || str === undefined) return '""';
+                    const stringified = String(str);
+                    return '"' + stringified.replace(/"/g, '""') + '"';
+                };
+                
+                const row = [
+                    escapeCsv(item.category),
+                    escapeCsv(item.name),
+                    item.price,
+                    escapeCsv(priorityStr),
+                    escapeCsv(targetStr),
+                    escapeCsv(item.url),
+                    escapeCsv(item.memo)
+                ];
+                csvContent += row.join(',') + "\r\n";
+            });
+
+            const blob = new Blob([bom, csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            
+            const link = document.createElement('a');
+            link.href = url;
+            link.setAttribute('download', 'moving_budget_items.csv');
+            document.body.appendChild(link);
+            link.click();
+            document.body.removeChild(link);
         }
 
         // Initialize App
